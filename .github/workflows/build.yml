@@ -17,15 +17,13 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
 
       - name: Find project folder
         id: proj
         run: |
-          f=$(find . -maxdepth 3 -name settings.gradle.kts -not -path "./.git/*" | head -n 1)
+          f=$(find . -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -not -path "./.git/*" | head -n 1)
           if [ -z "$f" ]; then
-            echo "settings.gradle.kts not found. Repository contents:"
+            echo "settings.gradle(.kts) not found. Repository contents:"
             find . -maxdepth 4 -not -path "./.git/*"
             exit 1
           fi
@@ -38,9 +36,15 @@ jobs:
 
       - name: Build debug APK
         working-directory: ${{ steps.proj.outputs.dir }}
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: StatusSaver-apk
-          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.proj.outputs.dir }}/app/build/outputs/apk/debug/whatsapp.apk
